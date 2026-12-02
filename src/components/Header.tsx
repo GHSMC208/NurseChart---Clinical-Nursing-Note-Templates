@@ -15,6 +15,7 @@ import {
   Stethoscope,
   Calculator,
   Clock,
+  Lock,
 } from 'lucide-react';
 import { ColorTheme, THEMES } from '../utils/theme';
 
@@ -31,6 +32,10 @@ interface HeaderProps {
   onToggleNightMode: () => void;
   colorTheme: ColorTheme;
   onChangeColorTheme: (theme: ColorTheme) => void;
+  isAdmin?: boolean;
+  adminUsername?: string | null;
+  onOpenAdminLogin?: () => void;
+  onOpenAdminConsole?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -46,6 +51,10 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleNightMode,
   colorTheme,
   onChangeColorTheme,
+  isAdmin = false,
+  adminUsername = null,
+  onOpenAdminLogin,
+  onOpenAdminConsole,
 }) => {
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const currentTheme = THEMES[colorTheme] || THEMES.blue;
@@ -245,10 +254,41 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
+            {/* Admin Login / Console Action */}
+            {(onOpenAdminLogin || onOpenAdminConsole) && (
+              <button
+                type="button"
+                onClick={isAdmin ? onOpenAdminConsole : onOpenAdminLogin}
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors border whitespace-nowrap shrink-0 ${
+                  isAdmin
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+                title={
+                  isAdmin
+                    ? `Signed in as Ward Admin (${adminUsername || 'admin'}). Click to open Admin Console.`
+                    : 'Sign in as Ward Admin to manage nursing note templates'
+                }
+              >
+                {isAdmin ? (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-[11px]">Admin ({adminUsername})</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                    <span className="text-[11px]">Admin Login</span>
+                  </>
+                )}
+              </button>
+            )}
+
             {/* New Template Primary Action */}
             <button
               onClick={onOpenCustomModal}
               className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${currentTheme.primaryBtn}`}
+              title={isAdmin ? 'Create a new custom documentation template' : 'Create a new template (Admin sign-in required)'}
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>New Template</span>
@@ -397,11 +437,41 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
+            {/* Admin Login / Console Action */}
+            {(onOpenAdminLogin || onOpenAdminConsole) && (
+              <button
+                type="button"
+                onClick={isAdmin ? onOpenAdminConsole : onOpenAdminLogin}
+                className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold rounded-md transition-colors border whitespace-nowrap shrink-0 ${
+                  isAdmin
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+                title={
+                  isAdmin
+                    ? `Signed in as Ward Admin (${adminUsername || 'admin'}). Click to open Admin Console.`
+                    : 'Sign in as Ward Admin'
+                }
+              >
+                {isAdmin ? (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-[11px]">{adminUsername}</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                    <span className="text-[11px]">Admin</span>
+                  </>
+                )}
+              </button>
+            )}
+
             {/* New Template Primary Action */}
             <button
               onClick={onOpenCustomModal}
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${currentTheme.primaryBtn}`}
-              title="Create a new custom documentation template"
+              title={isAdmin ? 'Create a new custom documentation template' : 'Create a new template (Admin sign-in required)'}
             >
               <PlusCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="text-[11px] sm:text-xs">New Template</span>

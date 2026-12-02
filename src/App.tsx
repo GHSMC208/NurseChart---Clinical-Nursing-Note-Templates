@@ -7,6 +7,8 @@ import { ClinicalGuideModal } from './components/ClinicalGuideModal';
 import { PatientWorklistBar, PatientSlot } from './components/PatientWorklistBar';
 import { ClinicalCalculatorsModal } from './components/ClinicalCalculatorsModal';
 import { ShiftTimersWidget } from './components/ShiftTimersWidget';
+import { AdminLoginModal, AdminUserSession } from './components/AdminLoginModal';
+import { AdminConsoleModal } from './components/AdminConsoleModal';
 import {
   INITIAL_TEMPLATES,
   NoteTemplate,
@@ -167,6 +169,16 @@ export default function App() {
   const [isCalculatorsOpen, setIsCalculatorsOpen] = useState(false);
   const [isTimersOpen, setIsTimersOpen] = useState(false);
   const [activeTimerCount, setActiveTimerCount] = useState(0);
+
+  // Admin Authentication State (Bearer token held strictly in memory)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const adminTokenRef = useRef<string | null>(null);
+  const [adminUser, setAdminUser] = useState<AdminUserSession | null>(null);
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  const [adminLoginContext, setAdminLoginContext] = useState<string | null>(null);
+  const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
+  const pendingAdminActionRef = useRef<(() => void) | null>(null);
+  const isAdmin = Boolean(adminToken && adminUser);
 
   // Shift Patient Worklist Slots (Privacy-Safe Room/Bed switcher)
   const [patientSlots, setPatientSlots] = useState<PatientSlot[]>(() => {
@@ -562,17 +574,97 @@ export default function App() {
     }
   };
 
+  const recordAdminAudit = (action: string, detail: string, tokenOverride?: string | null) => {
+    const tokenToUse = tokenOverride ?? adminTokenRef.current ?? adminToken;
+    if (!tokenToUse) return;
+    fetch('/api/admin/audit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${tokenToUse}`,
+      },
+      body: JSON.stringify({ action, detail }),
+    }).catch(() => {
+      // ignore non-blocking audit log errors
+    });
+  };
+
+  const requireAdminAction = (contextMessage: string, action: () => void) => {
+    if (isAdmin) {
+      action();
+      return;
+    }
+    pendingAdminActionRef.current = action;
+    setAdminLoginContext(contextMessage);
+    setIsAdminLoginOpen(true);
+  };
+
+  const handleOpenAdminLogin = () => {
+    pendingAdminActionRef.current = null;
+    setAdminLoginContext(null);
+    setIsAdminLoginOpen(true);
+  };
+
+  const handleAdminLoginSuccess = (token: string, user: AdminUserSession) => {
+    adminTokenRef.current = token;
+    setAdminToken(token);
+    setAdminUser(user);
+    setIsAdminLoginOpen(false);
+    setAdminLoginContext(null);
+
+    const pending = pendingAdminActionRef.current;
+    pendingAdminActionRef.current = null;
+
+    if (pending) {
+      setToastMessage(`Signed in as Admin (${user.username})`);
+      setTimeout(() => setToastMessage(null), 2200);
+      pending();
+    } else {
+      setIsAdminConsoleOpen(true);
+      setToastMessage(`Signed in as Admin (${user.username})`);
+      setTimeout(() => setToastMessage(null), 2200);
+    }
+  };
+
+  const handleAdminLogout = async () => {
+    const tokenToRevoke = adminTokenRef.current ?? adminToken;
+    adminTokenRef.current = null;
+    setAdminToken(null);
+    setAdminUser(null);
+    setIsAdminConsoleOpen(false);
+    setIsEditorModalOpen(false);
+
+    if (tokenToRevoke) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${tokenToRevoke}` },
+        });
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+
+    setToastMessage('Signed out of Admin session');
+    setTimeout(() => setToastMessage(null), 2000);
+  };
+
   const handleOpenCreateTemplate = () => {
-    setEditingTemplate(null);
-    setIsEditorModalOpen(true);
+    requireAdminAction('Sign in as Ward Admin to create a new nursing note template.', () => {
+      setEditingTemplate(null);
+      setIsEditorModalOpen(true);
+    });
   };
 
   const handleOpenEditTemplate = (templateToEdit: NoteTemplate) => {
-    setEditingTemplate(templateToEdit);
-    setIsEditorModalOpen(true);
+    requireAdminAction(`Sign in as Ward Admin to edit "${templateToEdit.title}".`, () => {
+      setEditingTemplate(templateToEdit);
+      setIsEditorModalOpen(true);
+    });
   };
 
   const handleSaveTemplate = (updatedTemplate: NoteTemplate) => {
+    if (!isAdmin) return;
     const isDefault = isDefaultTemplateId(updatedTemplate.id);
 
     if (isDefault) {
@@ -580,6 +672,7 @@ export default function App() {
         ...prev,
         [updatedTemplate.id]: { ...updatedTemplate, isModified: true },
       }));
+      recordAdminAudit('Modified Standard Template', updatedTemplate.title);
       setToastMessage(`Template "${updatedTemplate.title}" customized & saved!`);
     } else {
       setCustomTemplates((prev) => {
@@ -587,8 +680,10 @@ export default function App() {
         if (existingIdx >= 0) {
           const next = [...prev];
           next[existingIdx] = updatedTemplate;
+          recordAdminAudit('Updated Custom Template', updatedTemplate.title);
           return next;
         }
+        recordAdminAudit('Created Custom Template', updatedTemplate.title);
         return [updatedTemplate, ...prev];
       });
       setToastMessage(`Custom template "${updatedTemplate.title}" saved!`);
@@ -611,22 +706,25 @@ export default function App() {
     const pristine = getInitialTemplateById(templateId);
     if (!pristine) return;
 
-    setModifiedTemplates((prev) => {
-      const next = { ...prev };
-      delete next[templateId];
-      return next;
+    requireAdminAction(`Sign in as Ward Admin to restore "${pristine.title}" to default.`, () => {
+      setModifiedTemplates((prev) => {
+        const next = { ...prev };
+        delete next[templateId];
+        return next;
+      });
+
+      if (selectedTemplate.id === templateId) {
+        setSelectedTemplate(pristine);
+        setFieldValues({});
+        const recompiled = compileNoteText(pristine, {}, activeFormat);
+        setManualText(recompiled);
+        syncCurrentSlot({ templateId: pristine.id, manualText: recompiled });
+      }
+
+      recordAdminAudit('Restored Default Template', pristine.title);
+      setToastMessage(`Restored "${pristine.title}" to default template`);
+      setTimeout(() => setToastMessage(null), 2500);
     });
-
-    if (selectedTemplate.id === templateId) {
-      setSelectedTemplate(pristine);
-      setFieldValues({});
-      const recompiled = compileNoteText(pristine, {}, activeFormat);
-      setManualText(recompiled);
-      syncCurrentSlot({ templateId: pristine.id, manualText: recompiled });
-    }
-
-    setToastMessage(`Restored "${pristine.title}" to default template`);
-    setTimeout(() => setToastMessage(null), 2500);
   };
 
   const handleRestoreAllDefaults = () => {
@@ -637,28 +735,106 @@ export default function App() {
       return;
     }
 
-    setModifiedTemplates({});
-    if (isDefaultTemplateId(selectedTemplate.id)) {
-      const pristine = getInitialTemplateById(selectedTemplate.id);
-      if (pristine) {
-        setSelectedTemplate(pristine);
-        setFieldValues({});
-        const recompiled = compileNoteText(pristine, {}, activeFormat);
-        setManualText(recompiled);
-        syncCurrentSlot({ templateId: pristine.id, manualText: recompiled });
+    requireAdminAction('Sign in as Ward Admin to restore all templates to system defaults.', () => {
+      setModifiedTemplates({});
+      if (isDefaultTemplateId(selectedTemplate.id)) {
+        const pristine = getInitialTemplateById(selectedTemplate.id);
+        if (pristine) {
+          setSelectedTemplate(pristine);
+          setFieldValues({});
+          const recompiled = compileNoteText(pristine, {}, activeFormat);
+          setManualText(recompiled);
+          syncCurrentSlot({ templateId: pristine.id, manualText: recompiled });
+        }
       }
-    }
-    setToastMessage('All templates restored to system defaults');
-    setTimeout(() => setToastMessage(null), 2500);
+      recordAdminAudit('Restored All Defaults', `Reset ${count} modified templates`);
+      setToastMessage('All templates restored to system defaults');
+      setTimeout(() => setToastMessage(null), 2500);
+    });
   };
 
   const handleDeleteCustomTemplate = (templateId: string) => {
-    setCustomTemplates((prev) => prev.filter((t) => t.id !== templateId));
-    if (selectedTemplate.id === templateId) {
-      setSelectedTemplate(INITIAL_TEMPLATES[0]);
-    }
-    setToastMessage('Template deleted');
+    const target = customTemplates.find((t) => t.id === templateId);
+    requireAdminAction(
+      `Sign in as Ward Admin to delete "${target?.title || 'this custom template'}".`,
+      () => {
+        setCustomTemplates((prev) => prev.filter((t) => t.id !== templateId));
+        if (selectedTemplate.id === templateId) {
+          setSelectedTemplate(INITIAL_TEMPLATES[0]);
+        }
+        recordAdminAudit('Deleted Custom Template', target?.title || templateId);
+        setToastMessage('Template deleted');
+        setTimeout(() => setToastMessage(null), 2000);
+      }
+    );
+  };
+
+  const handleExportTemplates = () => {
+    if (!isAdmin) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      exportedBy: adminUser?.username || 'admin',
+      customTemplates,
+      modifiedTemplates,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nursechart_ward_templates_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    recordAdminAudit(
+      'Exported Template Backup',
+      `${customTemplates.length} custom, ${Object.keys(modifiedTemplates).length} modified`
+    );
+    setToastMessage('Ward template backup downloaded');
     setTimeout(() => setToastMessage(null), 2000);
+  };
+
+  const handleImportTemplates = (payload: {
+    customTemplates?: unknown[];
+    modifiedTemplates?: Record<string, unknown>;
+  }) => {
+    if (!isAdmin) return { importedCustom: 0, importedModified: 0 };
+
+    let importedCustom = 0;
+    let importedModified = 0;
+
+    if (Array.isArray(payload.customTemplates)) {
+      const validCustom = payload.customTemplates
+        .filter(isValidTemplate)
+        .map((t) => ({ ...t, isCustom: true }));
+      if (validCustom.length > 0) {
+        importedCustom = validCustom.length;
+        setCustomTemplates((prev) => {
+          const map = new Map(prev.map((t) => [t.id, t]));
+          validCustom.forEach((t) => map.set(t.id, t));
+          return Array.from(map.values());
+        });
+      }
+    }
+
+    if (payload.modifiedTemplates && typeof payload.modifiedTemplates === 'object' && !Array.isArray(payload.modifiedTemplates)) {
+      const validMod: Record<string, NoteTemplate> = {};
+      for (const [k, v] of Object.entries(payload.modifiedTemplates)) {
+        if (isDefaultTemplateId(k) && isValidTemplate(v)) {
+          validMod[k] = { ...v, id: k, isModified: true };
+          importedModified++;
+        }
+      }
+      if (importedModified > 0) {
+        setModifiedTemplates((prev) => ({ ...prev, ...validMod }));
+      }
+    }
+
+    if (importedCustom > 0 || importedModified > 0) {
+      recordAdminAudit('Imported Template Backup', `${importedCustom} custom, ${importedModified} modified`);
+    }
+
+    return { importedCustom, importedModified };
   };
 
   return (
@@ -694,6 +870,10 @@ export default function App() {
           onToggleNightMode={() => setIsNightMode((prev) => !prev)}
           colorTheme={colorTheme}
           onChangeColorTheme={setColorTheme}
+          isAdmin={isAdmin}
+          adminUsername={adminUser?.username || null}
+          onOpenAdminLogin={handleOpenAdminLogin}
+          onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
         />
       )}
 
@@ -774,6 +954,7 @@ export default function App() {
               onRestoreTemplate={handleRestoreTemplate}
               onRestoreAllDefaults={handleRestoreAllDefaults}
               modifiedCount={Object.keys(modifiedTemplates).length}
+              isAdmin={isAdmin}
             />
           </section>
         )}
@@ -805,6 +986,7 @@ export default function App() {
             onOpenCalculator={() => setIsCalculatorsOpen(true)}
             onOpenTimers={() => setIsTimersOpen(true)}
             activeTimerCount={activeTimerCount}
+            isAdmin={isAdmin}
           />
         </section>
       </main>
@@ -845,6 +1027,38 @@ export default function App() {
         onClose={() => setIsTimersOpen(false)}
         colorTheme={colorTheme}
         onTimerCountChange={setActiveTimerCount}
+      />
+
+      <AdminLoginModal
+        isOpen={isAdminLoginOpen}
+        onClose={() => {
+          setIsAdminLoginOpen(false);
+          setAdminLoginContext(null);
+          pendingAdminActionRef.current = null;
+        }}
+        onLoginSuccess={handleAdminLoginSuccess}
+        actionContext={adminLoginContext}
+        colorTheme={colorTheme}
+      />
+
+      <AdminConsoleModal
+        isOpen={isAdminConsoleOpen}
+        onClose={() => setIsAdminConsoleOpen(false)}
+        adminUser={adminUser}
+        authToken={adminToken}
+        onLogout={handleAdminLogout}
+        totalTemplatesCount={allTemplates.length}
+        customTemplates={customTemplates}
+        modifiedTemplates={modifiedTemplates}
+        activeBedsCount={patientSlots.length}
+        onCreateTemplate={handleOpenCreateTemplate}
+        onEditTemplate={handleOpenEditTemplate}
+        onDeleteCustomTemplate={handleDeleteCustomTemplate}
+        onRestoreTemplate={handleRestoreTemplate}
+        onRestoreAllDefaults={handleRestoreAllDefaults}
+        onImportTemplates={handleImportTemplates}
+        onExportTemplates={handleExportTemplates}
+        colorTheme={colorTheme}
       />
     </div>
   );

@@ -102,6 +102,7 @@ interface NoteStudioProps {
   onOpenCalculator?: () => void;
   onOpenTimers?: () => void;
   activeTimerCount?: number;
+  isAdmin?: boolean;
 }
 
 export const NoteStudio: React.FC<NoteStudioProps> = ({
@@ -125,6 +126,7 @@ export const NoteStudio: React.FC<NoteStudioProps> = ({
   onOpenCalculator,
   onOpenTimers,
   activeTimerCount = 0,
+  isAdmin = false,
 }) => {
   const [copied, setCopied] = useState(false);
   const [stampFeedback, setStampFeedback] = useState<string | null>(null);
@@ -458,7 +460,11 @@ export const NoteStudio: React.FC<NoteStudioProps> = ({
                 type="button"
                 onClick={() => onEditTemplate(template)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 shadow-2xs"
-                title="Edit template phrasing, custom fields, and format options"
+                title={
+                  isAdmin
+                    ? 'Edit template phrasing, custom fields, and format options'
+                    : 'Edit template (Admin sign-in required)'
+                }
               >
                 <Edit3 className="w-3.5 h-3.5 text-blue-500" />
                 <span className="hidden md:inline">Edit Template</span>
@@ -473,7 +479,11 @@ export const NoteStudio: React.FC<NoteStudioProps> = ({
                   onRestoreTemplate(template.id);
                 }}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100 bg-amber-100/90 dark:bg-amber-950/70 hover:bg-amber-200 rounded-lg transition-colors border border-amber-300/80 dark:border-amber-800/80 shadow-2xs"
-                title="Restore this template back to factory hospital standard"
+                title={
+                  isAdmin
+                    ? 'Restore this template back to factory hospital standard'
+                    : 'Restore template (Admin sign-in required)'
+                }
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">Restore Default</span>
@@ -506,7 +516,7 @@ export const NoteStudio: React.FC<NoteStudioProps> = ({
               <button
                 onClick={() => onDeleteCustomTemplate(template.id)}
                 className="p-1.5 text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg transition-colors"
-                title="Delete this custom template"
+                title={isAdmin ? 'Delete this custom template' : 'Delete custom template (Admin sign-in required)'}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
