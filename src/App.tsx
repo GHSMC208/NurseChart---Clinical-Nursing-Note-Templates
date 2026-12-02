@@ -9,6 +9,7 @@ import { ClinicalCalculatorsModal } from './components/ClinicalCalculatorsModal'
 import { ShiftTimersWidget } from './components/ShiftTimersWidget';
 import { AdminLoginModal, AdminUserSession } from './components/AdminLoginModal';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
+import { LoginGate } from './components/LoginGate';
 import {
   INITIAL_TEMPLATES,
   NoteTemplate,
@@ -615,14 +616,11 @@ export default function App() {
     const pending = pendingAdminActionRef.current;
     pendingAdminActionRef.current = null;
 
+    setToastMessage(`Signed in as ${user.username}`);
+    setTimeout(() => setToastMessage(null), 2200);
+
     if (pending) {
-      setToastMessage(`Signed in as Admin (${user.username})`);
-      setTimeout(() => setToastMessage(null), 2200);
       pending();
-    } else {
-      setIsAdminConsoleOpen(true);
-      setToastMessage(`Signed in as Admin (${user.username})`);
-      setTimeout(() => setToastMessage(null), 2200);
     }
   };
 
@@ -837,6 +835,17 @@ export default function App() {
     return { importedCustom, importedModified };
   };
 
+  if (!isAdmin) {
+    return (
+      <LoginGate
+        onLoginSuccess={handleAdminLoginSuccess}
+        isNightMode={isNightMode}
+        onToggleNightMode={() => setIsNightMode((prev) => !prev)}
+        colorTheme={colorTheme}
+      />
+    );
+  }
+
   return (
     <div className={`flex flex-col h-screen ${isNightMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'} antialiased overflow-hidden font-sans transition-colors duration-200`}>
       {/* Top Header - hidden in Zen Mode to maximize note area */}
@@ -874,6 +883,7 @@ export default function App() {
           adminUsername={adminUser?.username || null}
           onOpenAdminLogin={handleOpenAdminLogin}
           onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+          onLogout={handleAdminLogout}
         />
       )}
 

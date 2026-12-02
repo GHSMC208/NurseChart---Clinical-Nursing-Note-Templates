@@ -16,6 +16,7 @@ import {
   Calculator,
   Clock,
   Lock,
+  LogOut,
 } from 'lucide-react';
 import { ColorTheme, THEMES } from '../utils/theme';
 
@@ -36,6 +37,7 @@ interface HeaderProps {
   adminUsername?: string | null;
   onOpenAdminLogin?: () => void;
   onOpenAdminConsole?: () => void;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -55,6 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   adminUsername = null,
   onOpenAdminLogin,
   onOpenAdminConsole,
+  onLogout,
 }) => {
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const currentTheme = THEMES[colorTheme] || THEMES.blue;
@@ -284,6 +287,18 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
+            {isAdmin && onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex items-center gap-1 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-800/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                title="Sign out and lock NurseChart workstation"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[11px]">Sign Out</span>
+              </button>
+            )}
+
             {/* New Template Primary Action */}
             <button
               onClick={onOpenCustomModal}
@@ -464,6 +479,18 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="text-[11px]">Admin</span>
                   </>
                 )}
+              </button>
+            )}
+
+            {isAdmin && onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex items-center gap-1 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-700 dark:hover:text-rose-300 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-slate-700 rounded-md transition-colors whitespace-nowrap shrink-0"
+                title="Sign out and lock NurseChart workstation"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline text-[11px]">Sign Out</span>
               </button>
             )}
 
