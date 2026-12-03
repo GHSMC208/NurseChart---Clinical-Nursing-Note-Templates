@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  HeartPulse,
   Lock,
   Eye,
   EyeOff,
@@ -76,10 +75,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({
       <header className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
           <div className="flex items-center gap-2.5 shrink-0">
-            <div
-              className={`w-7 h-7 rounded-lg ${theme.primaryBtn} flex items-center justify-center`}
-            >
-              <HeartPulse className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-lg bg-white p-0.5 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="/assets/aistudio/Picture233_9d6d2fd6.png"
+                alt="Government Hospitals Logo"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
+              />
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
               NurseChart
@@ -115,13 +117,23 @@ export const LoginGate: React.FC<LoginGateProps> = ({
         <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Editorial Overview */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-3">
-              <p className={`text-xs font-semibold ${theme.textAccent}`}>
-                Clinical Nursing Documentation · Restricted Workstation
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight [text-wrap:balance]">
-                Structured nursing notes built for bedside rounds.
-              </h1>
+            <div className="space-y-4">
+              <div className="inline-flex items-center justify-center w-24 h-24 rounded-xl bg-white p-2 border border-slate-200 dark:border-slate-700">
+                <img
+                  src="/assets/aistudio/Picture233_9d6d2fd6.png"
+                  alt="Government Hospitals"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="space-y-2.5">
+                <p className={`text-xs font-semibold ${theme.textAccent}`}>
+                  Government Hospitals · Clinical Nursing Documentation
+                </p>
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight [text-wrap:balance]">
+                  Structured nursing notes built for bedside rounds.
+                </h1>
+              </div>
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl">
                 Sign in with your assigned ward account to access clinical note templates, bedside calculators, shift timers, and template management.
               </p>

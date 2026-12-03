@@ -8,7 +8,6 @@ import {
   Sun,
   Palette,
   ChevronDown,
-  HeartPulse,
   LayoutGrid,
   Star,
   BookmarkCheck,
@@ -67,22 +66,28 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 1. Large Displays (xl: >= 1280px): Single Sleek Row (Exact Match to Desktop Reference) */}
       <div className="hidden xl:block max-w-[1920px] mx-auto px-4 lg:px-6">
         <div className="flex items-center justify-between gap-3 h-12">
-          {/* Zone 1: Single text wordmark with medical icon */}
+          {/* Zone 1: Single text wordmark with app logo */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div
-              className={`w-7 h-7 rounded-lg ${currentTheme.primaryBtn} flex items-center justify-center font-bold text-xs shadow-xs ring-1 ring-white/20`}
-            >
-              <HeartPulse className="w-3.5 h-3.5 text-white" />
-            </div>
             <a
               href="#"
               onClick={(e) => {
                 e.preventDefault();
                 onSelectView('templates');
               }}
-              className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap hover:opacity-90 transition-opacity flex items-center gap-1.5"
+              className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
+              title="Government Hospitals · NurseChart"
             >
-              <span>NurseChart</span>
+              <div className="w-9 h-9 rounded-lg bg-white p-0.5 border border-slate-200/90 dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src="/assets/aistudio/Picture233_9d6d2fd6.png"
+                  alt="Government Hospitals Logo"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                NurseChart
+              </span>
             </a>
             <span className="inline-flex items-center text-[11px] text-slate-500 dark:text-slate-400 gap-1 ml-1.5 pl-2.5 border-l border-slate-200 dark:border-slate-800">
               <ShieldCheck className={`w-3 h-3 ${currentTheme.textAccent}`} />
@@ -320,20 +325,26 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center justify-between gap-2 px-3 sm:px-4 h-11 border-b border-slate-100 dark:border-slate-800/80">
           {/* Brand */}
           <div className="flex items-center gap-2 shrink-0">
-            <div
-              className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg ${currentTheme.primaryBtn} flex items-center justify-center font-bold text-xs shadow-xs ring-1 ring-white/20 shrink-0`}
-            >
-              <HeartPulse className="w-3.5 h-3.5 text-white" />
-            </div>
             <a
               href="#"
               onClick={(e) => {
                 e.preventDefault();
                 onSelectView('templates');
               }}
-              className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap hover:opacity-90 transition-opacity"
+              className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
+              title="Government Hospitals · NurseChart"
             >
-              NurseChart
+              <div className="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200/90 dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src="/assets/aistudio/Picture233_9d6d2fd6.png"
+                  alt="Government Hospitals Logo"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                NurseChart
+              </span>
             </a>
             <span className="hidden sm:inline-flex items-center text-[10px] text-slate-500 dark:text-slate-400 gap-1 pl-2 border-l border-slate-200 dark:border-slate-800 shrink-0">
               <ShieldCheck className={`w-2.5 h-2.5 ${currentTheme.textAccent}`} />

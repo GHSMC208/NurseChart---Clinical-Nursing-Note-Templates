@@ -1294,19 +1294,27 @@ export const NoteStudio: React.FC<NoteStudioProps> = ({
         createPortal(
           <div id="printable-note-portal" className="p-8 font-sans text-slate-900 bg-white">
             <div className="border-b-2 border-slate-900 pb-3 mb-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="text-[9px] uppercase tracking-widest text-slate-500 font-bold">
-                    NurseChart · Bedside Clinical Documentation
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex items-start gap-3">
+                  <img
+                    src="/assets/aistudio/Picture233_9d6d2fd6.png"
+                    alt="Government Hospitals Logo"
+                    referrerPolicy="no-referrer"
+                    className="w-14 h-14 object-contain shrink-0"
+                  />
+                  <div>
+                    <div className="text-[9px] uppercase tracking-widest text-slate-500 font-bold">
+                      Government Hospitals · NurseChart Clinical Documentation
+                    </div>
+                    <h1 className="text-base font-extrabold text-slate-950 uppercase tracking-tight">
+                      {template.title}
+                    </h1>
+                    <p className="text-xs text-slate-600 font-medium">
+                      Category: {template.categoryLabel} · Format: {activeFormat.toUpperCase()}
+                    </p>
                   </div>
-                  <h1 className="text-base font-extrabold text-slate-950 uppercase tracking-tight">
-                    {template.title}
-                  </h1>
-                  <p className="text-xs text-slate-600 font-medium">
-                    Category: {template.categoryLabel} · Format: {activeFormat.toUpperCase()}
-                  </p>
                 </div>
-                <div className="text-right text-xs text-slate-700 leading-tight">
+                <div className="text-right text-xs text-slate-700 leading-tight shrink-0">
                   <div><strong>Date:</strong> {new Date().toLocaleDateString()}</div>
                   <div><strong>Time:</strong> {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                   <div className="text-[10px] text-slate-500 font-mono mt-0.5">REF: NC-{template.id.slice(0, 8)}</div>
