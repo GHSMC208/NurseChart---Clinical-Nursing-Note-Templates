@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ColorTheme, THEMES } from '../utils/theme';
 import { AdminUserSession } from './AdminLoginModal';
+import { loginAdmin } from '../utils/authClient';
 
 interface LoginGateProps {
   onLoginSuccess: (token: string, user: AdminUserSession) => void;
@@ -49,31 +50,15 @@ export const LoginGate: React.FC<LoginGateProps> = ({
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: username.trim(),
-          password,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok || !data?.token || !data?.user) {
-        setError(
-          typeof data?.error === 'string'
-            ? data.error
-            : 'Invalid username or password. Please try again.'
-        );
+      const result = await loginAdmin(username, password);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
 
       setUsername('');
       setPassword('');
-      onLoginSuccess(data.token, data.user as AdminUserSession);
-    } catch {
-      setError('Unable to reach authentication server. Please try again.');
+      onLoginSuccess(result.token, result.user);
     } finally {
       setIsSubmitting(false);
     }

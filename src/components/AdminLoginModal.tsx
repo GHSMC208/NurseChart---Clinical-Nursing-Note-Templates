@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Lock, Eye, EyeOff, AlertCircle, ShieldCheck, Loader2 } from 'lucide-react';
 import { ColorTheme, THEMES } from '../utils/theme';
+import { loginAdmin } from '../utils/authClient';
 
 export interface AdminUserSession {
   username: string;
@@ -68,27 +69,15 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: username.trim(),
-          password,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok || !data?.token || !data?.user) {
-        setError(typeof data?.error === 'string' ? data.error : 'Authentication failed. Please check your credentials.');
+      const result = await loginAdmin(username, password);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
 
       setUsername('');
       setPassword('');
-      onLoginSuccess(data.token, data.user as AdminUserSession);
-    } catch {
-      setError('Unable to reach authentication server. Please try again.');
+      onLoginSuccess(result.token, result.user);
     } finally {
       setIsSubmitting(false);
     }
