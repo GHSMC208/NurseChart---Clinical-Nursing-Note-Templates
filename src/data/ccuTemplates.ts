@@ -406,7 +406,7 @@ Repositioning initiated at [____] with airway/lines/devices secured. During turn
     description: 'Critical Care (ICU / CCU): Routine shift assessment for telemetry/cardiac monitored patient without chest pain: rhythm, vitals, IV access, and fall risk.',
     tags: ['critical care', 'icu', 'ccu', 'intensive care', 'cardiac', 'telemetry', 'no pain', 'vitals', 'rhythm', 'monitoring'],
     fields: [
-      { id: 'time', label: 'Time Received (hrs)', defaultValue: '07:30', options: ['07:30', '11:00', '15:30', '19:30', '23:00'] },
+      { id: 'time', label: 'Time Received (hrs)', defaultValue: '06:30', options: ['06:30', '14:30', '22:30'] },
       { id: 'rhythm', label: 'Cardiac Rhythm', defaultValue: 'Normal sinus rhythm', options: ['Normal sinus rhythm', 'Sinus bradycardia', 'Atrial fibrillation with controlled VR', 'Atrial flutter', 'First-degree AV block'] },
       { id: 'hr', label: 'Heart Rate (bpm)', defaultValue: '72', options: ['62', '68', '72', '78', '84', '90'] },
       { id: 'bp', label: 'Blood Pressure (mmHg)', defaultValue: '124/76', options: ['116/70', '124/76', '132/80', '140/84'] },

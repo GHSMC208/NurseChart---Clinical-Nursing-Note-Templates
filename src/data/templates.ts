@@ -189,7 +189,7 @@ export const INITIAL_TEMPLATES: NoteTemplate[] = [
     description: 'Systematic head-to-toe baseline physical assessment for routine shift documentation.',
     tags: ['assessment', 'shift note', 'routine', 'head-to-toe', 'med-surg'],
     fields: [
-      { id: 'time', label: 'Shift Time', defaultValue: '07:30', options: ['07:30', '11:00', '15:30', '19:30', '23:00', '03:30'] },
+      { id: 'time', label: 'Shift Time', defaultValue: '06:30', options: ['06:30', '14:30', '22:30'] },
       { id: 'neuro', label: 'Neurological', defaultValue: 'Alert, oriented x 4. PERRLA 3mm. Speech clear. Motor strength 5/5 bilaterally.', options: ['Alert, oriented x 4. PERRLA 3mm. Speech clear. Motor strength 5/5 bilaterally.', 'Alert, oriented x 3 (confused to date). Follows commands.', 'Lethargic, arousable to verbal stimuli. PERRL 3mm brisk.'] },
       { id: 'cardiac', label: 'Cardiovascular', defaultValue: 'S1/S2 regular, no murmurs. Peripheral pulses 2+ radial and pedal bilaterally. Cap refill < 2 sec. No peripheral edema.', options: ['S1/S2 regular, no murmurs. Peripheral pulses 2+ radial and pedal bilaterally. Cap refill < 2 sec. No peripheral edema.', 'Telemetry shows NSR. Pulses 2+ bilaterally. 1+ pitting edema to lower extremities bilaterally.', 'Sinus tachycardia. Pulses 2+. Denies chest tightness.'] },
       { id: 'resp', label: 'Respiratory', defaultValue: 'Lungs clear to auscultation bilaterally in all fields. Breathing unlabored on room air. SpO2 98%.', options: ['Lungs clear to auscultation bilaterally in all fields. Breathing unlabored on room air. SpO2 98%.', 'Diminished breath sounds at bilateral bases. SpO2 96% on 2L NC. Non-productive cough.', 'Fine inspiratory crackles to lower lobes. SpO2 94% on room air.'] },
@@ -925,7 +925,7 @@ export const INITIAL_TEMPLATES: NoteTemplate[] = [
     description: 'Standard bedside shift-to-shift handover and assumption of care note: dual-RN safety checks, 2-identifier verification, code status, lines/pumps, drains, and shift priorities.',
     tags: ['receiving', 'shift receiving', 'handoff', 'assumption of care', 'bedside report', 'shift change', 'SBAR', 'dual RN', 'shift report'],
     fields: [
-      { id: 'time', label: 'Shift Change Time', defaultValue: '07:15', options: ['07:00', '07:15', '07:30', '15:00', '15:15', '19:00', '19:15', '19:30', '23:00'] },
+      { id: 'time', label: 'Shift Change Time', defaultValue: '06:30', options: ['06:30', '14:30', '22:30'] },
       { id: 'handoffSourceRN', label: 'Bedside Handoff, Dual RN & Identifiers', defaultValue: 'Bedside SBAR handover conducted with off-going RN Sarah Jenkins, BSN, RN. Patient identity confirmed via 2 unique identifiers (Full Name & DOB) against hospital barcode wristband. Allergy band verified (NKDA). Code status confirmed: Full Code.', options: [
         'Bedside SBAR handover conducted with off-going RN Sarah Jenkins, BSN, RN. Patient identity confirmed via 2 unique identifiers (Full Name & DOB) against hospital barcode wristband. Allergy band verified (NKDA). Code status confirmed: Full Code.',
         'Bedside handover conducted with night shift RN. Patient identity verified. Code status confirmed: DNR / DNI with signed advance directive active in chart. Allergy band verified NKDA.',
