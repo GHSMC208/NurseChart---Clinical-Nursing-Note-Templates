@@ -1,6 +1,115 @@
-import React from 'react';
-import { X, AlertTriangle, ShieldCheck, CheckSquare, BookOpen, HeartPulse, Zap, Bandage, Stethoscope, Activity, Syringe, Wind, UserCheck, Flame } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  X,
+  AlertTriangle,
+  ShieldCheck,
+  CheckSquare,
+  BookOpen,
+  HeartPulse,
+  Zap,
+  Bandage,
+  Stethoscope,
+  Activity,
+  Syringe,
+  Wind,
+  UserCheck,
+  Flame,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Scale,
+  Layers,
+} from 'lucide-react';
 import { DO_NOT_USE_ABBREVIATIONS, CHARTING_FRAMEWORKS } from '../data/clinicalReference';
+
+type GuideTabId =
+  | 'abbreviations'
+  | 'receiving'
+  | 'pain_fever'
+  | 'cardiac'
+  | 'procedures'
+  | 'pressure'
+  | 'megacode'
+  | 'perioperative'
+  | 'wounds'
+  | 'frameworks'
+  | 'legal';
+
+interface GuideSectionMeta {
+  id: GuideTabId;
+  title: string;
+  keywords: string;
+  icon: React.ReactNode;
+}
+
+const GUIDE_SECTIONS: GuideSectionMeta[] = [
+  {
+    id: 'abbreviations',
+    title: 'Do Not Use Abbreviations',
+    keywords: 'jcaho joint commission medication safety units u qd qod ms mso4 abbreviations',
+    icon: <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />,
+  },
+  {
+    id: 'receiving',
+    title: 'Shift Receiving & Handoff',
+    keywords: 'handoff bedside shift receiving sbar ipass dual rn identifiers skin check',
+    icon: <UserCheck className="w-4 h-4 text-blue-500 shrink-0" />,
+  },
+  {
+    id: 'pain_fever',
+    title: 'Pain & Fever / Sepsis Standards',
+    keywords: 'pain pqrst poss sedation opioid fever spike sepsis sirs qsofa lactate bundle',
+    icon: <Flame className="w-4 h-4 text-amber-500 shrink-0" />,
+  },
+  {
+    id: 'cardiac',
+    title: 'Cardiac, Chest Pain & Dyspnea',
+    keywords: 'acs chest pain ecg nitroglycerin dyspnea sob cath lab angiogram tr band cardioversion tee',
+    icon: <HeartPulse className="w-4 h-4 text-rose-500 shrink-0" />,
+  },
+  {
+    id: 'procedures',
+    title: 'Bedside Procedures & Safety',
+    keywords: 'time out universal protocol ng tube blood culture central line foley sterile',
+    icon: <Stethoscope className="w-4 h-4 text-blue-500 shrink-0" />,
+  },
+  {
+    id: 'pressure',
+    title: 'Skin, Positioning & Ventilation',
+    keywords: 'turn repositioning braden pressure injury skin ventilator suction vap ews must',
+    icon: <Wind className="w-4 h-4 text-sky-500 shrink-0" />,
+  },
+  {
+    id: 'megacode',
+    title: 'Mega Code & ACLS',
+    keywords: 'code blue resuscitation cpr defibrillation epinephrine rosc acls rhythm',
+    icon: <Zap className="w-4 h-4 text-rose-500 shrink-0" />,
+  },
+  {
+    id: 'perioperative',
+    title: 'Pre & Post-Op (Aldrete)',
+    keywords: 'pre-op post-op surgery pacu aldrete surgical checklist consent npo',
+    icon: <ShieldCheck className="w-4 h-4 text-teal-500 shrink-0" />,
+  },
+  {
+    id: 'wounds',
+    title: 'Wound Care & Staging',
+    keywords: 'wound vac dressing staging pressure ulcer exudate granulation necrosis',
+    icon: <Bandage className="w-4 h-4 text-amber-500 shrink-0" />,
+  },
+  {
+    id: 'frameworks',
+    title: 'DAR vs SOAP vs SBAR',
+    keywords: 'charting formats frameworks dar focus soap sbar narrative documentation',
+    icon: <Layers className="w-4 h-4 text-indigo-500 shrink-0" />,
+  },
+  {
+    id: 'legal',
+    title: 'Legal & Defensive Charting',
+    keywords: 'legal defensive charting late entry incident report provider notification malpractice',
+    icon: <Scale className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />,
+  },
+];
 
 interface ClinicalGuideModalProps {
   isOpen: boolean;
@@ -8,152 +117,182 @@ interface ClinicalGuideModalProps {
 }
 
 export const ClinicalGuideModal: React.FC<ClinicalGuideModalProps> = ({ isOpen, onClose }) => {
-  const [activeTab, setActiveTab] = React.useState<'abbreviations' | 'receiving' | 'pain_fever' | 'cardiac' | 'procedures' | 'pressure' | 'megacode' | 'perioperative' | 'wounds' | 'frameworks' | 'legal'>('receiving');
+  const [activeTab, setActiveTab] = useState<GuideTabId>('receiving');
+  const [sectionFilter, setSectionFilter] = useState('');
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (contentScrollRef.current) {
+      contentScrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
+
+  const filteredSections = useMemo(() => {
+    const q = sectionFilter.trim().toLowerCase();
+    if (!q) return GUIDE_SECTIONS;
+    return GUIDE_SECTIONS.filter(
+      (sec) => sec.title.toLowerCase().includes(q) || sec.keywords.includes(q)
+    );
+  }, [sectionFilter]);
 
   if (!isOpen) return null;
 
+  const activeIndex = GUIDE_SECTIONS.findIndex((s) => s.id === activeTab);
+  const activeSection = GUIDE_SECTIONS[activeIndex] || GUIDE_SECTIONS[0];
+  const prevSection = activeIndex > 0 ? GUIDE_SECTIONS[activeIndex - 1] : null;
+  const nextSection = activeIndex < GUIDE_SECTIONS.length - 1 ? GUIDE_SECTIONS[activeIndex + 1] : null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-5xl max-h-[92vh] sm:max-h-[94vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="clinical-guide-title"
+    >
+      <div
+        className="bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-6xl h-[92vh] sm:h-[90vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+            <h2 id="clinical-guide-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
               Clinical Documentation Standards & Safety Guide
             </h2>
+            <span className="hidden sm:inline text-xs text-slate-400 dark:text-slate-500 font-mono tabular-nums shrink-0">
+              · {GUIDE_SECTIONS.length} Guides
+            </span>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-md"
+            aria-label="Close Clinical Guide"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Tab Bar */}
-        <div className="flex items-center gap-1 px-6 pt-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 overflow-x-auto scrollbar-none">
-          <button
-            onClick={() => setActiveTab('abbreviations')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'abbreviations'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
+        {/* Main Split Layout: Always-Visible Guide Index + Reading Pane */}
+        <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+          {/* Desktop / Tablet Left Navigation Sidebar (All 11 Titles Visible Without Clipping) */}
+          <aside
+            aria-label="Clinical Guide Sections"
+            className="hidden md:flex md:w-64 lg:w-72 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80"
           >
-            Do Not Use Abbreviations
-          </button>
-          <button
-            onClick={() => setActiveTab('receiving')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'receiving'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5 text-blue-500" />
-            <span>Shift Receiving & Handoff</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('pain_fever')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'pain_fever'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 text-amber-500" />
-            <span>Pain & Fever / Sepsis Standards</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('cardiac')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'cardiac'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <HeartPulse className="w-3.5 h-3.5 text-rose-500" />
-            <span>Cardiac, Chest Pain & Dyspnea</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('procedures')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'procedures'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Stethoscope className="w-3.5 h-3.5 text-blue-500" />
-            <span>Bedside Procedures & Safety</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('pressure')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'pressure'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            Skin, Positioning & Ventilation
-          </button>
-          <button
-            onClick={() => setActiveTab('megacode')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'megacode'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <HeartPulse className="w-3.5 h-3.5 text-rose-500" />
-            <span>Mega Code & ACLS</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('perioperative')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'perioperative'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-500" />
-            <span>Pre & Post-Op (Aldrete)</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('wounds')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-              activeTab === 'wounds'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Bandage className="w-3.5 h-3.5 text-amber-500" />
-            <span>Wound Care & Staging</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('frameworks')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'frameworks'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            DAR vs SOAP vs SBAR
-          </button>
-          <button
-            onClick={() => setActiveTab('legal')}
-            className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === 'legal'
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            Legal & Defensive Charting
-          </button>
-        </div>
+            {/* Quick Topic Filter */}
+            <div className="p-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={sectionFilter}
+                  onChange={(e) => setSectionFilter(e.target.value)}
+                  placeholder="Find guide topic..."
+                  aria-label="Filter clinical guide topics"
+                  className="w-full pl-8 pr-7 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
+                />
+                {sectionFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSectionFilter('')}
+                    aria-label="Clear topic filter"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 text-xs text-slate-700 dark:text-slate-300">
+            {/* Full Vertical List of All Guide Titles */}
+            <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
+              {filteredSections.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                  No matching guide topics
+                </div>
+              ) : (
+                filteredSections.map((sec) => {
+                  const isActive = activeTab === sec.id;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => setActiveTab(sec.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center gap-2.5 leading-snug ${
+                        isActive
+                          ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold ring-1 ring-blue-200/80 dark:ring-blue-800/70'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      {sec.icon}
+                      <span className="flex-1">{sec.title}</span>
+                    </button>
+                  );
+                })
+              )}
+            </nav>
+          </aside>
+
+          {/* Mobile Wrapped Section Index (All Titles Visible & Tappable Without Horizontal Clipping) */}
+          <nav
+            aria-label="Clinical Guide Sections"
+            className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 px-3 py-2.5 shrink-0 max-h-40 overflow-y-auto"
+          >
+            <div className="flex flex-wrap gap-1.5">
+              {GUIDE_SECTIONS.map((sec) => {
+                const isActive = activeTab === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => setActiveTab(sec.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors border ${
+                      isActive
+                        ? 'bg-blue-600 text-white border-blue-600 font-semibold'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium'
+                    }`}
+                  >
+                    <span className={isActive ? '[&>svg]:text-white' : ''}>{sec.icon}</span>
+                    <span>{sec.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Content Body */}
+          <div className="flex-1 flex flex-col min-w-0 min-h-0">
+            {/* Active Section Title Header Bar */}
+            <div className="px-5 sm:px-6 py-2.5 border-b border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                {activeSection.icon}
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {activeSection.title}
+                </h3>
+              </div>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-mono tabular-nums shrink-0">
+                {activeIndex + 1} / {GUIDE_SECTIONS.length}
+              </span>
+            </div>
+
+            <div
+              ref={contentScrollRef}
+              className="flex-1 overflow-y-auto p-5 sm:p-6 text-xs text-slate-700 dark:text-slate-300"
+            >
           {activeTab === 'abbreviations' && (
             <div className="space-y-4">
               <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-lg text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
@@ -1345,13 +1484,39 @@ export const ClinicalGuideModal: React.FC<ClinicalGuideModalProps> = ({ isOpen, 
               </div>
             </div>
           )}
+            </div>
+          </div>
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-end">
+        {/* Modal Footer with Prev / Next Guide Controls */}
+        <div className="px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              disabled={!prevSection}
+              onClick={() => prevSection && setActiveTab(prevSection.id)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{prevSection ? prevSection.title : 'Previous'}</span>
+              <span className="sm:hidden">Prev</span>
+            </button>
+            <button
+              type="button"
+              disabled={!nextSection}
+              onClick={() => nextSection && setActiveTab(nextSection.id)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap"
+            >
+              <span className="hidden sm:inline">{nextSection ? nextSection.title : 'Next'}</span>
+              <span className="sm:hidden">Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            className="px-4 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0"
           >
             Close Guide
           </button>
